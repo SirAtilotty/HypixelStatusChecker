@@ -60,7 +60,7 @@ The username you look up is sent to Mojang, the UUID is sent to the Cloudflare W
 
 ## Credits
 
-Started by **Sadekx** ([@mcserhat144-pixel](https://github.com/mcserhat144-pixel)). Developed and maintained by **SirAtilotty** ([@SirAtilotty](https://github.com/SirAtilotty)).
+Started by **Sadekx** ([@TheSadekx](https://github.com/mcserhat144-pixel)). Developed and maintained by **SirAtilotty** ([@SirAtilotty](https://github.com/SirAtilotty)).
 
 Not affiliated with Hypixel Inc. or Mojang Studios.
 
