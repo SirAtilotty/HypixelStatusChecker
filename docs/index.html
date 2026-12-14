@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hypixel player stats · siratilotty.dev</title>
+<meta name="description" content="Look up a Hypixel player's rank, level and Bed Wars, SkyWars and Duels stats.">
+<meta name="theme-color" content="#1b5a92">
+<link rel="icon" href="https://avatars.githubusercontent.com/u/236013363?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@700&text=%E1%8B%9E&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var r = document.documentElement, l = null;
+    try { l = localStorage.getItem("atilla-lang"); } catch (e) {}
+    if (l !== "tr" && l !== "en") l = /^tr\b/i.test(navigator.language || "") ? "tr" : "en";
+    r.lang = l;
+  })();
+</script>
+<style>
+  /* same forum skin as the home page */
+  :root[lang="tr"] [lang="en"], :root[lang="en"] [lang="tr"] { display: none !important; }
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+  body { background: #cfd8e4; color: #000; font: 13px/1.5 Verdana, Tahoma, "DejaVu Sans", sans-serif, "Noto Sans Ethiopic"; padding: 12px max(1vw, 8px) 24px; }
+  img { display: block; max-width: 100%; }
+  a { color: #22229c; }
+  a:hover { color: #ff4400; }
+  :focus-visible { outline: 2px dotted #ff4400; outline-offset: 2px; }
+
+  .page { max-width: 980px; margin: 0 auto; background: #fff; border: 1px solid #7f95b5; padding: 10px; }
+  .box { border: 1px solid #7f95b5; margin-top: 10px; }
+  .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 5px 8px; background: linear-gradient(#8ca3c8, #5c7099); color: #fff; font-weight: bold; }
+  .bar.dark { background: linear-gradient(#4f6e9f, #2e4a78); font-weight: normal; font-size: 12px; }
+  .alt1 { background: #f5f5ff; }
+  .alt2 { background: #e1e4f2; }
+  .small { font-size: 12px; }
+  .muted { color: #555; }
+
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 18px 18px 16px; border: 1px solid #0f3a63;
+          background: linear-gradient(#3b8fd0, #1b5a92 60%, #134877); color: #fff; }
+  .logo { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
+  .logo img { width: 52px; height: 52px; border: 2px solid #fff; }
+  .logo b { display: block; font: bold 26px/1.1 "Trebuchet MS", "DejaVu Sans", sans-serif; text-shadow: 1px 1px 0 #0a2a4a; }
+  .logo i { font-size: 12px; color: #cfe6f8; }
+  .logo:hover { color: #fff; }
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 10px; border: 1px solid #7f95b5; border-top: 0; background: linear-gradient(#f2f5fa, #d4dde9); font-size: 12px; font-weight: bold; }
+  .nav .lang { margin-left: auto; font-weight: normal; }
+  .nav button { border: 0; background: none; color: #22229c; font: inherit; text-decoration: underline; cursor: pointer; padding: 2px; }
+  .nav button:hover { color: #ff4400; }
+  :root[lang="tr"] #tr, :root[lang="en"] #en { color: #000; font-weight: bold; text-decoration: none; cursor: default; }
+  .crumb { margin-top: 10px; padding: 7px 10px; border: 1px solid #d1d1e1; background: #f5f5ff; font-size: 12px; }
+  .crumb b { font-size: 14px; }
+
+  /* search */
+  .find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; }
+  .find input { width: 16em; padding: 2px 4px; border: 1px solid #7f95b5; font: inherit; }
+  .btn { padding: 2px 10px; border: 1px solid #7f95b5; background: linear-gradient(#fff, #d4dde9); color: #2e4a78; font: bold 12px Verdana, sans-serif; cursor: pointer; }
+  .btn:hover { border-color: #ff4400; color: #ff4400; }
+  .find .muted { flex-basis: 100%; font-size: 12px; }
+  .say { padding: 10px 12px; }
+
+  /* profile, laid out like a forum post */
+  .post { display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+  .who { padding: 10px; border-right: 1px solid #c4cbd8; font-size: 12px; }
+  .who img { width: 90px; height: auto; margin: 10px 0; image-rendering: pixelated; }
+  .who dt { display: inline; color: #555; }
+  .who dd { display: inline; }
+  .who dd::after { content: ""; display: block; }
+  .mc { display: inline-block; padding: 2px 6px; background: #3b3b3b; font-weight: bold; text-shadow: 1px 1px 0 #000; word-break: break-all; }
+  .on { color: #138a13; font-weight: bold; }
+  .msg { padding: 10px 12px 12px; }
+  .msg h2 { font-size: 14px; }
+  .scroll { overflow-x: auto; margin-top: 8px; border: 1px solid #c4cbd8; }
+  .stats { width: 100%; border-collapse: collapse; background: #fff; }
+  .stats th { padding: 4px 8px; background: linear-gradient(#e9eef5, #cfd9e6); border-bottom: 1px solid #7f95b5; font-size: 12px; text-align: right; white-space: nowrap; }
+  .stats td { padding: 6px 8px; border-top: 1px solid #c4cbd8; text-align: right; white-space: nowrap; }
+  .stats th:first-child, .stats td:first-child { text-align: left; font-weight: bold; }
+  .msg p { margin-top: 10px; font-size: 12px; }
+
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 10px; padding: 6px 10px; border: 1px solid #7f95b5; background: linear-gradient(#f2f5fa, #d4dde9); font-size: 12px; }
+  .copy { margin-top: 12px; text-align: center; font-size: 12px; color: #555; }
+
+  @media (max-width: 640px) {
+    .post { grid-template-columns: minmax(0, 1fr); }
+    .who { border-right: 0; border-bottom: 1px solid #c4cbd8; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="head">
+    <a class="logo" href="/"><img src="https://avatars.githubusercontent.com/u/236013363?v=4" alt="" width="52" height="52"><span><b>siratilotty.dev</b><i><span lang="en">Atilla's corner of the internet</span><span lang="tr">Atilla'nın internetteki köşesi</span></i></span></a>
+  </header>
+  <nav class="nav" aria-label="Main">
+    <a href="/"><span lang="en">Home</span><span lang="tr">Ana sayfa</span></a>
+    <a href="https://github.com/SirAtilotty/HypixelStatusChecker" target="_blank" rel="noopener"><span lang="en">Desktop app</span><span lang="tr">Masaüstü uygulaması</span></a>
+    <span class="lang"><span lang="en">Language:</span><span lang="tr">Dil:</span> <button id="tr" type="button">Türkçe</button> | <button id="en" type="button">English</button></span>
+  </nav>
+
+  <div class="crumb">⌂ <a href="/">siratilotty.dev</a> » Hypixel<br><b><span lang="en">Player stats</span><span lang="tr">Oyuncu istatistikleri</span></b></div>
+
+  <section class="box">
+    <div class="bar"><span><span lang="en">Search for a player</span><span lang="tr">Oyuncu ara</span></span></div>
+    <form class="find alt1" id="find">
+      <label for="q"><span lang="en">Minecraft username:</span><span lang="tr">Minecraft kullanıcı adı:</span></label>
+      <input id="q" name="name" maxlength="16" autocomplete="off" spellcheck="false" required>
+      <button class="btn" type="submit"><span lang="en">Search</span><span lang="tr">Ara</span></button>
+      <span class="muted"><span lang="en">Data comes from the Hypixel API and can be a few minutes old. Players who hide their online status in their API settings always show as offline.</span><span lang="tr">Veriler Hypixel API'den gelir, birkaç dakika eski olabilir. Çevrimiçi durumunu API ayarlarından gizleyen oyuncular hep çevrimdışı görünür.</span></span>
+    </form>
+  </section>
+
+  <section class="box" id="out" aria-live="polite" hidden></section>
+
+  <div class="foot"><span><span lang="en">Not affiliated with Hypixel Inc. or Mojang Studios.</span><span lang="tr">Hypixel Inc. veya Mojang Studios ile bağlantısı yoktur.</span></span><span><a href="/"><span lang="en">Home</span><span lang="tr">Ana sayfa</span></a> · <a href="#"><span lang="en">Top</span><span lang="tr">Başa dön</span></a></span></div>
+  <p class="copy">© <span id="yr"></span> Atilla İlhan</p>
+</div>
+
+<script>
+{
+  /* the Cloudflare Worker that holds the Hypixel API key */
+  const API = "https://api.siratilotty.dev";
+
+  const root = document.documentElement, out = document.getElementById("out"), q = document.getElementById("q");
+  const t = (en, tr) => root.lang === "tr" ? tr : en;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const num = x => (x || 0).toLocaleString(root.lang);
+  const ratio = (a, b) => ((a || 0) / (b || 1)).toLocaleString(root.lang, { maximumFractionDigits: 2 });
+  const day = ms => ms ? new Date(ms).toLocaleDateString(root.lang, { dateStyle: "long" }) : t("hidden", "gizli");
+  document.getElementById("yr").textContent = new Date().getFullYear();
+
+  /* Minecraft § colour codes, used for ranks */
+  const HEX = ["#000", "#00a", "#0a0", "#0aa", "#a00", "#a0a", "#fa0", "#aaa", "#555", "#55f", "#5f5", "#5ff", "#f55", "#f5f", "#ff5", "#fff"];
+  const CODE = { BLACK: "0", DARK_BLUE: "1", DARK_GREEN: "2", DARK_AQUA: "3", DARK_RED: "4", DARK_PURPLE: "5", GOLD: "6", GRAY: "7", DARK_GRAY: "8", BLUE: "9", GREEN: "a", AQUA: "b", RED: "c", LIGHT_PURPLE: "d", YELLOW: "e", WHITE: "f" };
+  function mc(s) {
+    let color = HEX[15], html = "";
+    s.split(/§(.)/).forEach((part, i) => {
+      if (i % 2) { const k = "0123456789abcdef".indexOf(part.toLowerCase()); if (k >= 0) color = HEX[k]; else if (part === "r") color = HEX[15]; }
+      else if (part) html += '<span style="color:' + color + '">' + esc(part) + "</span>";
+    });
+    return html;
+  }
+  function rank(p) {
+    const plus = "§" + (CODE[p.rankPlusColor] || "c");
+    const staff = { STAFF: "§c[§6ዞ§c]", ADMIN: "§c[ADMIN]", GAME_MASTER: "§2[GM]", MODERATOR: "§2[MOD]", HELPER: "§9[HELPER]", YOUTUBER: "§c[§fYOUTUBE§c]" }[p.rank];
+    if (p.prefix) return p.prefix;
+    if (staff) return staff;
+    if (p.monthlyPackageRank === "SUPERSTAR") return "§6[MVP" + plus + "++§6]";
+    return { MVP_PLUS: "§b[MVP" + plus + "+§b]", MVP: "§b[MVP]", VIP_PLUS: "§a[VIP§6+§a]", VIP: "§a[VIP]" }[p.newPackageRank || p.packageRank] || "";
+  }
+
+  /* what the result box shows; kept as a function so a language switch can redraw it */
+  let view = null;
+  function draw() { out.hidden = !view; if (view) out.innerHTML = view(); }
+  function say(en, tr) {
+    view = () => '<p class="say alt1">' + t(en, tr) + "</p>"; draw();
+  }
+
+  function profile(uuid, name, p, session) {
+    const s = p.stats || {}, bw = s.Bedwars || {}, sw = s.SkyWars || {}, du = s.Duels || {};
+    const tag = rank(p), level = Math.sqrt(2 * (p.networkExp || 0) + 30625) / 50 - 2.5;
+    const status = !session ? "?" : session.online
+      ? '<span class="on">' + t("Online", "Çevrimiçi") + "</span>" + (session.gameType ? " · " + esc(session.gameType.replace(/_/g, " ").toLowerCase()) : "")
+      : t("Offline or hidden", "Çevrimdışı ya da gizli");
+    const games = [
+      ["Bed Wars", num(p.achievements && p.achievements.bedwars_level) + "✫", bw.wins_bedwars, bw.losses_bedwars, bw.kills_bedwars, bw.deaths_bedwars],
+      ["SkyWars", (sw.levelFormatted || "").replace(/§./g, "") || "–", sw.wins, sw.losses, sw.kills, sw.deaths],
+      ["Duels", "–", du.wins, du.losses, du.kills, du.deaths],
+    ];
+    return '<div class="bar dark"><span>' + t("Profile: ", "Profil: ") + esc(name) + '</span><span class="small">' + uuid + "</span></div>" +
+      '<article class="post"><div class="who alt2">' +
+        '<span class="mc">' + mc(tag + (tag ? " " : "§7") + name) + "</span>" +
+        '<img src="https://mc-heads.net/body/' + uuid + '/90" alt="' + esc(t(name + "'s skin", name + " skin'i")) + '" width="90" height="216">' +
+        "<dl><dt>" + t("Status:", "Durum:") + "</dt> <dd>" + status + "</dd>" +
+        "<dt>" + t("Network level:", "Ağ seviyesi:") + "</dt> <dd>" + level.toLocaleString(root.lang, { maximumFractionDigits: 2 }) + "</dd>" +
+        "<dt>Karma:</dt> <dd>" + num(p.karma) + "</dd>" +
+        "<dt>" + t("Achievement points:", "Başarım puanı:") + "</dt> <dd>" + num(p.achievementPoints) + "</dd>" +
+        "<dt>" + t("First login:", "İlk giriş:") + "</dt> <dd>" + day(p.firstLogin) + "</dd>" +
+        "<dt>" + t("Last login:", "Son giriş:") + "</dt> <dd>" + day(p.lastLogin) + "</dd></dl>" +
+      '</div><div class="msg alt1"><h2>' + t("Stats", "İstatistikler") + "</h2>" +
+        '<div class="scroll"><table class="stats"><thead><tr><th scope="col">' + t("Game", "Oyun") + "</th><th scope=\"col\">" + t("Level", "Seviye") + "</th>" +
+          [t("Wins", "Galibiyet"), t("Losses", "Mağlubiyet"), t("W/L", "G/M"), t("Kills", "Öldürme"), t("Deaths", "Ölüm"), t("K/D", "Ö/Ö")].map(h => '<th scope="col">' + h + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        games.map(g => '<tr><td>' + g[0] + "</td><td>" + esc(g[1]) + "</td><td>" + num(g[2]) + "</td><td>" + num(g[3]) + "</td><td>" + ratio(g[2], g[3]) +
+          "</td><td>" + num(g[4]) + "</td><td>" + num(g[5]) + "</td><td>" + ratio(g[4], g[5]) + "</td></tr>").join("") +
+        "</tbody></table></div>" +
+        "<p>Bed Wars: " + t("final kills ", "final öldürme ") + num(bw.final_kills_bedwars) + " · " + t("final deaths ", "final ölüm ") + num(bw.final_deaths_bedwars) +
+          " · FKDR " + ratio(bw.final_kills_bedwars, bw.final_deaths_bedwars) + " · " + t("beds broken ", "kırılan yatak ") + num(bw.beds_broken_bedwars) + "</p>" +
+      "</div></article>";
+  }
+
+  async function look(name) {
+    if (!/^\w{1,16}$/.test(name)) return say("That is not a valid Minecraft username.", "Bu geçerli bir Minecraft kullanıcı adı değil.");
+    say("Looking up " + esc(name) + "…", esc(name) + " aranıyor…");
+    try {
+      const id = await (await fetch("https://playerdb.co/api/player/minecraft/" + name)).json();
+      if (!id.success) return say("Couldn't find a Minecraft account called " + esc(name) + ".", esc(name) + " adında bir Minecraft hesabı bulunamadı.");
+      const uuid = id.data.player.raw_id, real = id.data.player.username;
+      const [pl, st] = await Promise.all(["player", "status"].map(e => fetch(API + "/" + e + "?uuid=" + uuid).then(r => r.json())));
+      if (!pl.success) return say("Hypixel data isn't available right now. Try again in a little while.", "Hypixel verisi şu an alınamıyor. Biraz sonra tekrar dene.");
+      if (!pl.player) return say(esc(real) + " has never played on Hypixel.", esc(real) + " Hypixel'e hiç girmemiş.");
+      view = () => profile(uuid, real, pl.player, st.success ? st.session : null); draw();
+    } catch (e) {
+      say("Couldn't connect. Check your internet and try again.", "Bağlanılamadı. İnternetini kontrol edip tekrar dene.");
+    }
+  }
+
+  document.getElementById("find").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = q.value.trim();
+    history.replaceState(null, "", "?name=" + encodeURIComponent(name)); // so a result can be shared as a link
+    look(name);
+  });
+  function setLang(l) { root.lang = l; try { localStorage.setItem("atilla-lang", l); } catch (e) {} draw(); }
+  document.getElementById("tr").addEventListener("click", () => setLang("tr"));
+  document.getElementById("en").addEventListener("click", () => setLang("en"));
+
+  const start = new URLSearchParams(location.search).get("name");
+  if (start) { q.value = start; look(start.trim()); }
+}
+</script>
+</body>
+</html>
