@@ -8,28 +8,47 @@ import java.awt.*;
 //Developed by Sadekx && SirAtilotty
 public class HypixelProxy {
 
-    private static final String PROXY_BASE_URL = "https://hypixel-status-proxy.aizen-kyoka-suigetsu-pi.workers.dev";
+    private static final String PROXY_BASE_URL = "https://api.siratilotty.dev";
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
+        try {
+            run();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null, "Could not connect: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    static void run() throws Exception {
         String pname = JOptionPane.showInputDialog("Enter player name:");
-        if (pname == null || pname.isEmpty()) return;
+        if (pname == null || pname.isBlank()) return;
+        pname = pname.trim();
+        if (!pname.matches("\\w{1,16}")) {
+            JOptionPane.showMessageDialog(null, "That is not a valid Minecraft username.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
 
         HttpClient client = HttpClient.newHttpClient();
 
-        /
+
         String mojangUrl = "https://api.mojang.com/users/profiles/minecraft/" + pname;
         HttpRequest mojangRequest = HttpRequest.newBuilder()
                 .uri(URI.create(mojangUrl))
                 .build();
         HttpResponse<String> mojangResponse = client.send(mojangRequest, HttpResponse.BodyHandlers.ofString());
 
-        if (mojangResponse.statusCode() == 404) {
+        int mojangCode = mojangResponse.statusCode();
+        if (mojangCode == 404 || mojangCode == 204) {
             JOptionPane.showMessageDialog(null, "Player not found!", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (mojangCode != 200) {
+            JOptionPane.showMessageDialog(null, "Mojang API error (HTTP " + mojangCode + "). Try again in a minute.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
         String body = mojangResponse.body().replace(" ", "");
         String uuid = body.split("\"id\":\"")[1].split("\"")[0];
+        pname = body.split("\"name\":\"")[1].split("\"")[0];
 
         
         String statusUrl = PROXY_BASE_URL + "/status?uuid=" + uuid;
@@ -39,7 +58,7 @@ public class HypixelProxy {
         HttpResponse<String> statusResponse = client.send(statusRequest, HttpResponse.BodyHandlers.ofString());
 
         if (!statusResponse.body().contains("\"success\":true")) {
-            JOptionPane.showMessageDialog(null, "API Proxy Gateway Error. Please check backend deployment.", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(null, "Hypixel data is not available right now. Please try again later.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -51,22 +70,35 @@ public class HypixelProxy {
         HttpResponse<String> playerResponse = client.send(playerRequest, HttpResponse.BodyHandlers.ofString());
 
       
-        String rank = "No Rank";
+        String rank = "No Rank"; // "ackageRank" below matches both newPackageRank and the pre-2014 packageRank
         Color rankColor = Color.GRAY;
 
-        if (playerResponse.body().contains("\"monthlyPackageRank\":\"SUPERSTAR\"")) {
+        String playerBody = playerResponse.body();
+        java.util.regex.Matcher staff = java.util.regex.Pattern
+                .compile("\"rank\":\"(STAFF|ADMIN|GAME_MASTER|MODERATOR|HELPER|YOUTUBER)\"").matcher(playerBody);
+
+        if (staff.find()) {
+            switch (staff.group(1)) {
+                case "STAFF":       rank = "STAFF";   rankColor = new Color(220, 0, 0); break;
+                case "ADMIN":       rank = "ADMIN";   rankColor = new Color(220, 0, 0); break;
+                case "YOUTUBER":    rank = "YOUTUBE"; rankColor = new Color(220, 0, 0); break;
+                case "HELPER":      rank = "HELPER";  rankColor = new Color(0, 0, 200); break;
+                case "GAME_MASTER": rank = "GM";      rankColor = new Color(0, 140, 0); break;
+                default:            rank = "MOD";     rankColor = new Color(0, 140, 0);
+            }
+        } else if (playerBody.contains("\"monthlyPackageRank\":\"SUPERSTAR\"")) {
             rank = "MVP++";
             rankColor = new Color(255, 170, 0); 
-        } else if (playerResponse.body().contains("\"newPackageRank\":\"MVP_PLUS\"")) {
+        } else if (playerBody.contains("ackageRank\":\"MVP_PLUS\"")) {
             rank = "MVP+";
             rankColor = new Color(0, 200, 255); 
-        } else if (playerResponse.body().contains("\"newPackageRank\":\"MVP\"")) {
+        } else if (playerBody.contains("ackageRank\":\"MVP\"")) {
             rank = "MVP";
             rankColor = new Color(0, 200, 255);
-        } else if (playerResponse.body().contains("\"newPackageRank\":\"VIP_PLUS\"")) {
+        } else if (playerBody.contains("ackageRank\":\"VIP_PLUS\"")) {
             rank = "VIP+";
             rankColor = new Color(0, 200, 0); 
-        } else if (playerResponse.body().contains("\"newPackageRank\":\"VIP\"")) {
+        } else if (playerBody.contains("ackageRank\":\"VIP\"")) {
             rank = "VIP";
             rankColor = new Color(0, 200, 0);
         }
