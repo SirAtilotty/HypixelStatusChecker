@@ -1,0 +1,5 @@
+name = "hypixel-status-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "api.siratilotty.dev", custom_domain = true }]
